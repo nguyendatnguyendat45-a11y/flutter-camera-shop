@@ -4,7 +4,16 @@ import 'Appsettings.dart';
 import 'loginscreen.dart';
 import 'Productdetail.dart';
 import 'Dashboard.dart';
+import 'api.dart';
+import 'package:provider/provider.dart';
+import 'models/product.dart';
+import 'providers/auth_notifier.dart';
+import 'providers/product_notifier.dart';
+import 'product_detail_loader.dart';
 
+export 'models/product.dart'; // Product nay nằm ở models/product.dart
+
+// @@MAN_CHINH  khung chứa 4 tab + thanh tab phía dưới
 class MyHomeScreen extends StatefulWidget {
   const MyHomeScreen({super.key});
 
@@ -63,6 +72,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
         ],
       ),
       bottomNavigationBar: ListenableBuilder(
+        // @@THANH_TAB_DUOI  thanh 4 tab phía dưới (màu: @@MAU_NAVBAR_SANG)
         listenable: favorites,
         builder: (context, _) {
           return NavigationBar(
@@ -72,7 +82,7 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
               NavigationDestination(
                 icon: const Icon(Icons.photo_camera_outlined),
                 selectedIcon: const Icon(Icons.photo_camera),
-                label: tr(context, "Sản phẩm"),
+                label: tr(context, "Sản phẩm"), // @@TEN_TAB_SAN_PHAM  chữ tab 1
               ),
               NavigationDestination(
                 icon: Badge(
@@ -85,17 +95,19 @@ class _MyHomeScreenState extends State<MyHomeScreen> {
                   isLabelVisible: favorites.count > 0,
                   child: const Icon(Icons.favorite),
                 ),
-                label: tr(context, "Yêu thích"),
+                label:
+                    tr(context, "Yêu thích"), // @@TEN_TAB_YEU_THICH  chữ tab 2
               ),
               NavigationDestination(
                 icon: const Icon(Icons.dashboard_outlined),
                 selectedIcon: const Icon(Icons.dashboard),
-                label: tr(context, "Tổng quan"),
+                label:
+                    tr(context, "Tổng quan"), // @@TEN_TAB_TONG_QUAN  chữ tab 3
               ),
               NavigationDestination(
                 icon: const Icon(Icons.settings_outlined),
                 selectedIcon: const Icon(Icons.settings),
-                label: tr(context, "Cài đặt"),
+                label: tr(context, "Cài đặt"), // @@TEN_TAB_CAI_DAT  chữ tab 4
               ),
             ],
           );
@@ -175,8 +187,10 @@ class FavoritesModel extends ChangeNotifier {
 
   bool contains(String name) => names.contains(name);
   int get count => names.length;
-  List<Product> get products =>
-      kProducts.where((p) => names.contains(p.name)).toList();
+  List<Product> get products => [
+        for (final n in names)
+          if (knownProducts[n] != null) knownProducts[n]!,
+      ];
 
   void toggle(String name) {
     names.contains(name) ? names.remove(name) : names.add(name);
@@ -196,6 +210,7 @@ class FavoritesModel extends ChangeNotifier {
 
 final FavoritesModel favorites = FavoritesModel();
 
+// @@MAN_YEU_THICH  màn hình yêu thích
 class MyFavoriteScreen extends StatelessWidget {
   const MyFavoriteScreen({super.key});
 
@@ -261,7 +276,7 @@ class MyFavoriteScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => MyProductDetailScreen(product: p),
+                      builder: (_) => ProductDetailLoader(id: p.id),
                     ),
                   ),
                   child: Padding(
@@ -291,7 +306,7 @@ class MyFavoriteScreen extends StatelessWidget {
                               Text(
                                 formatPrice(p.price),
                                 style: const TextStyle(
-                                  color: Colors.deepOrange,
+                                  color: kAccent,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -321,7 +336,7 @@ class MyFavoriteScreen extends StatelessWidget {
                             IconButton(
                               tooltip: tr(context, "Thêm vào giỏ"),
                               icon: const Icon(Icons.add_shopping_cart,
-                                  color: Colors.blue),
+                                  color: kPrimary),
                               onPressed: () {
                                 cart.add(p);
                                 final m = ScaffoldMessenger.of(context);
@@ -348,6 +363,7 @@ class MyFavoriteScreen extends StatelessWidget {
   }
 }
 
+// @@MAN_GIO_HANG  màn hình giỏ hàng
 class MyCartScreen extends StatelessWidget {
   const MyCartScreen({super.key});
 
@@ -392,7 +408,7 @@ class MyCartScreen extends StatelessWidget {
           const SizedBox(height: 20),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: kPrimary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
             ),
@@ -423,7 +439,8 @@ class MyCartScreen extends StatelessWidget {
                 key: ValueKey(p.name),
                 direction: DismissDirection.endToStart,
                 background: Container(
-                  color: Colors.red,
+                  color: Colors
+                      .red, // @@NEN_VUOT_XOA  nền đỏ khi vuốt xóa sản phẩm trong giỏ
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 24),
                   child: const Icon(Icons.delete_outline,
@@ -453,9 +470,10 @@ class MyCartScreen extends StatelessWidget {
             height: 48,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.blue,
+                backgroundColor: kPrimary,
                 foregroundColor: Colors.white,
               ),
+              // @@NUT_THANH_TOAN  nút Thanh toán trong giỏ (màu: backgroundColor ngay phía trên)
               onPressed: () => _thanhToan(context),
               child: Text(tr(context, "Thanh toán"),
                   style: const TextStyle(fontSize: 16)),
@@ -506,7 +524,7 @@ class MyCartScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Colors.deepOrange,
+                            color: kAccent,
                           ),
                         ),
                       ),
@@ -601,7 +619,7 @@ class MyCartScreen extends StatelessWidget {
                 "${tr(context, "Mua thêm")} "
                 "${formatPrice(CartModel.freeShipFrom - cart.subtotal)} "
                 "${tr(context, "để được miễn phí vận chuyển")}",
-                style: const TextStyle(fontSize: 12, color: Colors.deepOrange),
+                style: const TextStyle(fontSize: 12, color: kAccent),
               ),
             ),
           const Divider(height: 16),
@@ -657,41 +675,6 @@ class MyCartScreen extends StatelessWidget {
   }
 }
 
-class Product {
-  final String name;
-  final String category;
-  final int price; // giá hiện tại (đồng)
-  final int oldPrice; // giá gốc (đồng)
-  final double rating; // điểm đánh giá, vd 4.8
-  final int reviews; // số lượt đánh giá
-  final String image;
-  final List<String> extraImages; // GD 7: ảnh phụ (có thể bỏ trống)
-  final String description; // GD 7: mô tả (có thể bỏ trống)
-
-  const Product({
-    required this.name,
-    required this.category,
-    required this.price,
-    required this.oldPrice,
-    required this.rating,
-    required this.reviews,
-    required this.image,
-    this.extraImages = const [],
-    this.description = "",
-  });
-  int get discountPercent => ((1 - price / oldPrice) * 100).round();
-  List<String> get gallery =>
-      extraImages.isEmpty ? [image, image, image] : [image, ...extraImages];
-  String get desc => description.isNotEmpty
-      ? description
-      : "$name là sản phẩm chính hãng thuộc nhóm $category, bảo hành 12 tháng. "
-          "Thiết kế hiện đại, chất lượng hoàn thiện cao, phù hợp cho cả người mới "
-          "bắt đầu lẫn nhiếp ảnh gia chuyên nghiệp. Sản phẩm được kiểm tra kỹ "
-          "trước khi giao, đi kèm đầy đủ phụ kiện theo hộp của nhà sản xuất. "
-          "Hỗ trợ đổi trả trong 7 ngày nếu có lỗi từ nhà sản xuất, giao hàng "
-          "toàn quốc.";
-}
-
 String formatPrice(int price) {
   final digits = price.toString();
   final buf = StringBuffer();
@@ -717,6 +700,7 @@ Widget productImage(String path, {BoxFit fit = BoxFit.cover}) {
   return Image.asset(path, fit: fit, errorBuilder: placeholder);
 }
 
+// @@THE_SAN_PHAM  thẻ sản phẩm: ảnh, nhãn giảm giá, giá, nút thêm giỏ
 class ProductCard extends StatefulWidget {
   final Product product;
   final VoidCallback? onAdd;
@@ -748,7 +732,7 @@ class _ProductCardState extends State<ProductCard> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => MyProductDetailScreen(product: widget.product),
+        builder: (_) => ProductDetailLoader(id: widget.product.id),
       ),
     );
     if (mounted) setState(() {});
@@ -775,11 +759,12 @@ class _ProductCardState extends State<ProductCard> {
     final p = widget.product;
     final isFav = favorites.contains(p.name);
     final nameHeight = MediaQuery.textScalerOf(context).scale(14 * 1.25 * 2);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
-      elevation: 2,
+      elevation: 3,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: InkWell(
         onTap: _moChiTiet,
         child: Column(
@@ -790,40 +775,49 @@ class _ProductCardState extends State<ProductCard> {
                 fit: StackFit.expand,
                 children: [
                   Container(
-                    color: Colors.grey.shade300,
+                    color: dark
+                        ? const Color(0xFF262626)
+                        : Colors.grey
+                            .shade100, // @@NEN_ANH_SP  màu nền phía sau ảnh sản phẩm
                     child: productImage(p.image),
                   ),
+                  // Nhãn giảm giá dạng dải cam dính mép trái  // @@NHAN_GIAM_GIA  dải cam "-xx%" (màu: kAccentGradient)
                   Positioned(
-                    top: 8,
-                    left: 8,
+                    top: 12,
+                    left: 0,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade700,
-                        borderRadius: BorderRadius.circular(12),
+                      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+                      decoration: const BoxDecoration(
+                        gradient: kAccentGradient,
+                        borderRadius: BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
                       ),
                       child: Text(
                         "-${p.discountPercent}%",
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ),
+                  // Nút yêu thích  // @@NUT_YEU_THICH  nút trái tim trên ảnh
                   Positioned(
-                    top: 6,
-                    right: 6,
+                    top: 8,
+                    right: 8,
                     child: Material(
-                      color: Colors.white70,
+                      color: Colors.white,
+                      elevation: 2,
+                      shadowColor: Colors.black38,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: () => favorites.toggle(p.name),
                         child: Padding(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(7),
                           child: Icon(
                             isFav ? Icons.favorite : Icons.favorite_border,
                             size: 18,
@@ -833,11 +827,34 @@ class _ProductCardState extends State<ProductCard> {
                       ),
                     ),
                   ),
+                  // Nút thêm vào giỏ: tròn, nổi ở góc dưới ảnh  // @@NUT_THEM_GIO  nút tròn xanh góc dưới ảnh (màu: color: kPrimary)
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Tooltip(
+                      message: tr(context, "Thêm vào giỏ"),
+                      child: Material(
+                        color: kPrimary,
+                        elevation: 4,
+                        shadowColor: kPrimary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: widget.onAdd,
+                          child: const Padding(
+                            padding: EdgeInsets.all(9),
+                            child: Icon(Icons.add_shopping_cart,
+                                size: 20, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -870,19 +887,21 @@ class _ProductCardState extends State<ProductCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
                           formatPrice(p.price),
                           style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.deepOrange,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: kAccent,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -895,23 +914,6 @@ class _ProductCardState extends State<ProductCard> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
-                      onPressed: widget.onAdd,
-                      child: Text(
-                        tr(context, "Thêm vào giỏ"),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ),
                   ),
                 ],
@@ -1071,13 +1073,10 @@ const List<Product> kProducts = [
           "https://product.hstatic.net/1000340975/product/upload_045ebb894de14034abcff751e9d1f0a5_master.jpg"),
 ];
 
-const List<String> kCategories = [
-  "Tất cả",
-  "Máy ảnh",
-  "Phụ kiện",
-  "Lens",
-];
-
+// ======================================================================
+// DANH SÁCH SẢN PHẨM (GD 6) - dữ liệu thật từ DummyJSON qua ProductNotifier
+// ======================================================================
+// @@MAN_SAN_PHAM  màn hình danh sách sản phẩm (tab 1)
 class MyProductListScreen extends StatefulWidget {
   const MyProductListScreen({super.key});
 
@@ -1088,23 +1087,12 @@ class MyProductListScreen extends StatefulWidget {
 class _MyProductListScreenState extends State<MyProductListScreen> {
   final _searchCtrl = TextEditingController();
   final _searchFocus = FocusNode();
-  String _query = "";
-  String _category = "Tất cả";
 
   @override
   void dispose() {
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
-  }
-
-  List<Product> get _filtered {
-    final q = _query.trim().toLowerCase();
-    return kProducts.where((p) {
-      final okCategory = _category == "Tất cả" || p.category == _category;
-      final okName = p.name.toLowerCase().contains(q);
-      return okCategory && okName;
-    }).toList();
   }
 
   void _themVaoGio(Product p) {
@@ -1119,15 +1107,20 @@ class _MyProductListScreenState extends State<MyProductListScreen> {
     );
   }
 
+  // "beauty" -> "Beauty", "mobile-accessories" -> "Mobile accessories"
+  String _tenDanhMuc(String slug) {
+    final s = slug.replaceAll('-', ' ');
+    return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+  }
+
   @override
   Widget build(BuildContext context) => AppShell(builder: _buildPage);
 
   Widget _buildPage(BuildContext context) {
-    final items = _filtered;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Camera Shop"),
+        title: const Text(
+            "Camera Shop"), // @@TEN_APP  chữ trên thanh tiêu đề màn Sản phẩm
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -1148,97 +1141,179 @@ class _MyProductListScreenState extends State<MyProductListScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: TextField(
-              controller: _searchCtrl,
-              focusNode: _searchFocus,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: tr(context, "Tìm máy ảnh, lens, phụ kiện..."),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = "");
-                        },
-                      ),
-                filled: true,
-                fillColor:
-                    Theme.of(context).colorScheme.surfaceContainerHighest,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide.none,
+          // Dải gradient liền với AppBar, ô tìm kiếm trắng nổi lên trên  // @@DAI_TIM_KIEM  dải gradient chứa ô tìm kiếm
+          Container(
+            decoration: const BoxDecoration(
+              gradient: kBrandGradient,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            child: _buildSearchBox(context),
+          ),
+          _buildChips(context),
+          Expanded(child: _buildBody(context)),
+        ],
+      ),
+    );
+  }
+
+  OutlineInputBorder _pill(BorderSide side) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: side,
+      );
+
+  // Tìm kiếm: bấm nút tìm trên bàn phím thì gọi API
+  Widget _buildSearchBox(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+      child: TextField(
+        controller: _searchCtrl,
+        focusNode: _searchFocus,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (text) => context.read<ProductNotifier>().search(text),
+        decoration: InputDecoration(
+          hintText: tr(context, "Tìm máy ảnh, lens, phụ kiện..."),
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _searchCtrl.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    setState(() {});
+                    context.read<ProductNotifier>().loadProducts();
+                  },
                 ),
+          filled: true,
+          // @@NEN_O_TIM_KIEM  màu nền ô tìm kiếm (tối / sáng)
+          fillColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF1A1A1A)
+              : Colors.white,
+          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          // Theme có viền riêng cho từng trạng thái nên phải đặt đủ ba chỗ
+          border: _pill(BorderSide.none),
+          enabledBorder: _pill(BorderSide.none),
+          focusedBorder: _pill(const BorderSide(color: kAccent, width: 2)),
+        ),
+      ),
+    );
+  }
+
+  // Hàng chip danh mục (lấy từ API), chạm chip thì lọc theo danh mục
+  Widget _buildChips(BuildContext context) {
+    final n = context.watch<ProductNotifier>();
+    final chips = <MapEntry<String?, String>>[
+      MapEntry(null, tr(context, "Tất cả")),
+      for (final c in n.categories) MapEntry(c, _tenDanhMuc(c)),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          for (final c in chips)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: Text(c.value),
+                selected: n.selectedCategory == c.key,
+                showCheckmark: false,
+                selectedColor:
+                    kPrimary, // @@MAU_CHIP_CHON  màu chip danh mục đang được chọn
+                labelStyle: TextStyle(
+                  color: n.selectedCategory == c.key ? Colors.white : null,
+                ),
+                onSelected: (_) {
+                  _searchCtrl.clear();
+                  setState(() {});
+                  final notifier = context.read<ProductNotifier>();
+                  c.key == null
+                      ? notifier.loadProducts()
+                      : notifier.selectCategory(c.key!);
+                },
               ),
             ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                for (final c in kCategories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(tr(context, c)),
-                      selected: _category == c,
-                      showCheckmark: false,
-                      selectedColor: Colors.blue,
-                      labelStyle: TextStyle(
-                        color: _category == c ? Colors.white : null,
-                      ),
-                      onSelected: (_) => setState(() => _category = c),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: items.isEmpty
-                ? Center(child: Text(tr(context, "Không tìm thấy sản phẩm")))
-                : LayoutBuilder(
-                    builder: (context, c) {
-                      // Màn hình nhỏ: 2 cột. Màn hình rộng / xoay ngang: thêm cột để thẻ không bị quá to
-                      final cols = c.maxWidth < 600
-                          ? 2
-                          : (c.maxWidth ~/ 220).clamp(3, 6).toInt();
-                      return GridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: items.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: cols,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio:
-                              0.55, // thẻ cao hơn vì có thêm đánh giá + nút
-                        ),
-                        itemBuilder: (context, i) => ProductCard(
-                          product: items[i],
-                          onAdd: () => _themVaoGio(items[i]),
-                        ),
-                      );
-                    },
-                  ),
-          ),
         ],
+      ),
+    );
+  }
+
+  // Thứ tự kiểm tra: đang tải -> lỗi -> rỗng -> có dữ liệu
+  Widget _buildBody(BuildContext context) {
+    final n = context.watch<ProductNotifier>();
+
+    // ① Đang tải
+    if (n.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // ② Lỗi + nút thử lại
+    if (n.error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wifi_off, size: 56, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text(tr(context, n.error!), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.read<ProductNotifier>().refresh(),
+                child: Text(tr(context, "Thử lại")),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Rỗng
+    if (n.products.isEmpty) {
+      return Center(child: Text(tr(context, "Không tìm thấy sản phẩm")));
+    }
+
+    // ③ Có dữ liệu (kéo xuống để làm mới)
+    return RefreshIndicator(
+      onRefresh: () => context.read<ProductNotifier>().refresh(),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Màn hình nhỏ: 2 cột. Màn hình rộng / xoay ngang: thêm cột để thẻ không bị quá to
+          final cols =
+              c.maxWidth < 600 ? 2 : (c.maxWidth ~/ 220).clamp(3, 6).toInt();
+          return GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            itemCount: n.products.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio:
+                  0.64, // nút thêm giỏ đã nổi trên ảnh nên thẻ thấp hơn  // @@TI_LE_THE_SP  số nhỏ hơn = thẻ cao hơn
+            ),
+            itemBuilder: (context, i) => ProductCard(
+              product: n.products[i],
+              onAdd: () => _themVaoGio(n.products[i]),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+// @@THE_HO_SO  thẻ thông tin người dùng
 class MyProfileCard extends StatelessWidget {
   final String name;
   final String job;
+  final String avatarUrl;
   const MyProfileCard({
     super.key,
     this.name = "Nguyễn Đạt",
     this.job = "Sinh viên Công nghệ thông tin",
+    this.avatarUrl = 'https://picsum.photos/id/1005/300/300',
   });
 
   Widget _buildStat(String value, String label, double w) {
@@ -1314,9 +1389,7 @@ class MyProfileCard extends StatelessWidget {
                               backgroundColor: Colors.white, // viền trắng
                               child: CircleAvatar(
                                 radius: r - border,
-                                backgroundImage: const NetworkImage(
-                                  'https://picsum.photos/id/1005/300/300',
-                                ),
+                                backgroundImage: NetworkImage(avatarUrl),
                               ),
                             ),
                           ),
@@ -1360,7 +1433,7 @@ class MyProfileCard extends StatelessWidget {
                             flex: 3,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue,
+                                backgroundColor: kPrimary,
                                 foregroundColor: Colors.white,
                               ),
                               onPressed: () {},
@@ -1389,6 +1462,7 @@ class MyProfileCard extends StatelessWidget {
   }
 }
 
+// @@MAN_HO_SO  màn hình hồ sơ cá nhân
 class MyProfileScreen extends StatelessWidget {
   const MyProfileScreen({super.key});
 
@@ -1396,13 +1470,23 @@ class MyProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) => AppShell(builder: _buildPage);
 
   Widget _buildPage(BuildContext context) {
+    final user = context.watch<AuthNotifier>().user;
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, "Hồ sơ cá nhân"))),
-      body: SingleChildScrollView(child: MyProfileCard()),
+      body: user == null
+          ? Center(child: Text(tr(context, "Bạn chưa đăng nhập")))
+          : SingleChildScrollView(
+              child: MyProfileCard(
+                name: user.fullName,
+                job: user.email,
+                avatarUrl: user.image,
+              ),
+            ),
     );
   }
 }
 
+// @@MAN_CAI_DAT  màn hình cài đặt (tab 4)
 class MySettingScreen extends StatefulWidget {
   const MySettingScreen({super.key});
 
@@ -1508,7 +1592,7 @@ class _MySettingScreenState extends State<MySettingScreen> {
                 ListTile(
                   title: Text(tr(ctx, o)),
                   trailing: o == current
-                      ? const Icon(Icons.check, color: Colors.blue)
+                      ? const Icon(Icons.check, color: kPrimary)
                       : null,
                   onTap: () => Navigator.pop(ctx, o),
                 ),
@@ -1544,6 +1628,7 @@ class _MySettingScreenState extends State<MySettingScreen> {
     );
 
     if (ok == true && mounted) {
+      context.read<AuthNotifier>().logout(); // gỡ token + xóa người dùng
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const MyLoginScreen()),
@@ -1588,7 +1673,7 @@ class _MySettingScreenState extends State<MySettingScreen> {
           ListTile(
             leading: const Icon(Icons.person_outline),
             title: Text(tr(context, "Hồ sơ cá nhân")),
-            subtitle: const Text("Nguyễn Đạt"),
+            subtitle: Text(context.watch<AuthNotifier>().user?.fullName ?? ''),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(
               context,
@@ -1632,6 +1717,10 @@ class _MySettingScreenState extends State<MySettingScreen> {
               current: "",
               onSelected: (_) {},
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: const GoiApiButton(),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

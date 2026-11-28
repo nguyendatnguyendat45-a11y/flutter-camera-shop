@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'ui_kit.dart';
+
+export 'ui_kit.dart'; // màu + widget thương hiệu: import Appsettings là có luôn
 
 // ===== Các ngôn ngữ hỗ trợ =====
 enum AppLang { vi, en, th, zh, ja, ko }
 
 // Tên hiển thị của từng ngôn ngữ (viết bằng chính ngôn ngữ đó)
+// @@TEN_NGON_NGU  tên hiển thị từng ngôn ngữ
 const Map<AppLang, String> kLangNames = {
   AppLang.vi: "Tiếng Việt",
   AppLang.en: "English",
@@ -27,11 +31,11 @@ class AppSettings extends ChangeNotifier {
   double get fontScale {
     switch (fontSize) {
       case "Nhỏ":
-        return 0.85;
+        return 0.85; // @@CO_CHU_NHO  hệ số chữ "Nhỏ"
       case "Lớn":
-        return 1.25;
+        return 1.25; // @@CO_CHU_LON  hệ số chữ "Lớn"
       default:
-        return 1.0;
+        return 1.0; // @@CO_CHU_VUA  hệ số chữ "Vừa"
     }
   }
 
@@ -95,34 +99,151 @@ class AppShell extends StatelessWidget {
 }
 
 // ===== Giao diện sáng / tối =====
-final ThemeData lightTheme = ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-  appBarTheme: const AppBarTheme(
-    backgroundColor: Color(0xFF2C4A7C),
-    foregroundColor: Colors.white,
-  ),
+// Phần dùng chung cho cả hai chế độ: bo góc mềm hơn, nút/ô nhập/thanh điều hướng
+// đồng bộ một kiểu. Màu từng chế độ truyền vào qua tham số.
+// @@THEME_CHUNG  kiểu giao diện dùng chung cho sáng + tối
+ThemeData _buildTheme({
+  required Brightness brightness,
+  required Color scaffold,
+  required Color card,
+  required Color appBar,
+  required Color navBar,
+  required Color inputFill,
+  ColorScheme? scheme,
+}) {
+  final dark = brightness == Brightness.dark;
+  final cs = scheme ??
+      ColorScheme.fromSeed(seedColor: kPrimary, brightness: brightness)
+          .copyWith(primary: dark ? null : kPrimary, secondary: kAccent);
+  final radius = BorderRadius.circular(14);
+
+  OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: c, width: w),
+      );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: cs,
+    scaffoldBackgroundColor:
+        scaffold, // @@NEN_APP  màu nền màn hình (giá trị ở lightTheme / darkTheme bên dưới)
+    appBarTheme: AppBarTheme(
+      // @@APPBAR_THEME  thanh tiêu đề phía trên
+      backgroundColor: appBar,
+      foregroundColor: Colors.white,
+      centerTitle: true,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: const TextStyle(
+        // @@CHU_TIEU_DE_APPBAR  cỡ chữ / độ đậm tiêu đề
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.3,
+        color: Colors.white,
+      ),
+    ),
+    cardTheme: CardTheme(
+      // @@THE_CARD  kiểu thẻ mặc định
+      color: card,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black.withOpacity(dark ? 0.6 : 0.18),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      // @@NUT_FILLED  kiểu nút FilledButton (bo góc, chữ)
+      style: FilledButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      // @@O_NHAP_LIEU  kiểu mọi ô nhập liệu (viền, nền, bo góc)
+      filled: true,
+      fillColor: inputFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: border(cs.outlineVariant),
+      enabledBorder: border(cs.outlineVariant),
+      focusedBorder: border(cs.primary, 2),
+      errorBorder: border(cs.error),
+      focusedErrorBorder: border(cs.error, 2),
+    ),
+    chipTheme: ChipThemeData(
+      // @@CHIP  kiểu chip danh mục
+      shape: const StadiumBorder(),
+      side: BorderSide(color: cs.outlineVariant),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      // @@THANH_TAB_DUOI  thanh điều hướng phía dưới
+      backgroundColor: navBar,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shadowColor: Colors.black,
+      height: 68,
+      indicatorColor:
+          dark ? const Color(0xFF1F3A66) : kPrimary.withOpacity(0.14),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+        ),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      // @@THONG_BAO_SNACKBAR  thông báo nổi
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+    ),
+    dividerTheme: const DividerThemeData(space: 1, thickness: 0.8),
+  );
+}
+
+// @@THEME_SANG  chế độ sáng: sửa màu ở 5 dòng bên dưới
+final ThemeData lightTheme = _buildTheme(
+  brightness: Brightness.light,
+  scaffold: const Color(
+      0xFFF3F5FA), // nền xám xanh nhạt để thẻ trắng nổi lên  // @@NEN_SANG  màu nền màn hình chế độ sáng
+  card: Colors.white, // @@MAU_THE_SANG  màu thẻ chế độ sáng
+  appBar:
+      kNavy, // @@MAU_APPBAR_SANG  thanh tiêu đề chế độ sáng (sửa kNavy ở ui_kit.dart)
+  navBar: Colors.white, // @@MAU_NAVBAR_SANG  thanh tab dưới chế độ sáng
+  inputFill: Colors.white, // @@MAU_O_NHAP_SANG  nền ô nhập liệu chế độ sáng
 );
 
 // Nền đen, chữ trắng
-final ThemeData darkTheme = ThemeData(
-  useMaterial3: true,
+// @@THEME_TOI  chế độ tối: sửa màu ở 5 dòng bên dưới
+final ThemeData darkTheme = _buildTheme(
   brightness: Brightness.dark,
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: Colors.blue,
+  scaffold: Colors.black, // @@NEN_TOI  màu nền màn hình chế độ tối
+  card: const Color(0xFF1A1A1A), // @@MAU_THE_TOI  màu thẻ chế độ tối
+  appBar: Colors.black, // @@MAU_APPBAR_TOI  thanh tiêu đề chế độ tối
+  navBar:
+      const Color(0xFF111111), // @@MAU_NAVBAR_TOI  thanh tab dưới chế độ tối
+  inputFill:
+      const Color(0xFF1A1A1A), // @@MAU_O_NHAP_TOI  nền ô nhập liệu chế độ tối
+  scheme: ColorScheme.fromSeed(
+    seedColor: kPrimary,
     brightness: Brightness.dark,
     surface: Colors.black,
     onSurface: Colors.white,
   ),
-  scaffoldBackgroundColor: Colors.black,
-  cardTheme: const CardTheme(color: Color(0xFF1A1A1A)),
-  appBarTheme: const AppBarTheme(
-    backgroundColor: Colors.black,
-    foregroundColor: Colors.white,
-  ),
 );
 
-// ===== Dịch tiếng Việt -> Anh / Thái / Trung / Nhật / Hàn =====
+// ===== Dịch tiếng Việt -> Anh / Thái / Trung / Nhật / Hàn =====  // @@HAM_DICH  hàm tr() / trNow(): chọn chữ theo ngôn ngữ
 // Dùng trong build(): Text(tr(context, "Đăng nhập"))
 String tr(BuildContext context, String vi) => trNow(vi);
 
@@ -138,6 +259,7 @@ String trNow(String vi) {
 
 // Mỗi dòng: "tiếng Việt": [English, ไทย, 中文, 日本語, 한국어]
 // Thêm chữ mới: thêm 1 dòng theo đúng thứ tự 5 ngôn ngữ trên.
+// @@TU_DIEN_DICH  mỗi dòng: "tiếng Việt": [Anh, Thái, Trung, Nhật, Hàn]
 const Map<String, List<String>> _tr = {
   "Đăng nhập": ["Login", "เข้าสู่ระบบ", "登录", "ログイン", "로그인"],
   "Chào mừng trở lại": [
@@ -550,6 +672,21 @@ const Map<String, List<String>> _tr = {
     "情報技術を学ぶ学生",
     "정보기술 전공 학생"
   ],
+  "Máy ảnh chính hãng, giao nhanh toàn quốc": [
+    "Genuine cameras, fast nationwide delivery",
+    "กล้องของแท้ จัดส่งเร็วทั่วประเทศ",
+    "正品相机，全国快速配送",
+    "正規品のカメラ、全国へ迅速配送",
+    "정품 카메라, 전국 빠른 배송"
+  ],
+  "Xin chào": ["Hello", "สวัสดี", "你好", "こんにちは", "안녕하세요"],
+  "Tình hình cửa hàng hôm nay": [
+    "Your store today",
+    "ภาพรวมร้านค้าวันนี้",
+    "今日店铺概况",
+    "今日のショップの状況",
+    "오늘의 매장 현황"
+  ],
   "Tổng quan": ["Overview", "ภาพรวม", "概览", "概要", "개요"],
   "Đơn hàng": ["Orders", "คำสั่งซื้อ", "订单", "注文", "주문"],
   "Doanh thu": ["Revenue", "รายได้", "营收", "売上", "매출"],
@@ -568,4 +705,55 @@ const Map<String, List<String>> _tr = {
   "Đã hủy": ["Cancelled", "ยกเลิกแล้ว", "已取消", "キャンセル済み", "취소됨"],
   "tr": ["M", "M", "M", "M", "M"],
   "tỷ": ["B", "B", "B", "B", "B"],
+  "Thử lại": ["Retry", "ลองอีกครั้ง", "重试", "再試行", "다시 시도"],
+  "Không kết nối được máy chủ. Kiểm tra mạng và thử lại.": [
+    "Cannot connect to the server. Check your network and try again.",
+    "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง",
+    "无法连接服务器，请检查网络后重试。",
+    "サーバーに接続できません。ネットワークを確認して再試行してください。",
+    "서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도해 주세요."
+  ],
+  "Tên đăng nhập hoặc mật khẩu không đúng.": [
+    "Incorrect username or password.",
+    "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+    "用户名或密码不正确。",
+    "ユーザー名またはパスワードが正しくありません。",
+    "사용자 이름 또는 비밀번호가 올바르지 않습니다."
+  ],
+  "Phiên đăng nhập đã hết hạn.": [
+    "Your session has expired.",
+    "เซสชันหมดอายุแล้ว",
+    "登录已过期。",
+    "セッションの有効期限が切れました。",
+    "세션이 만료되었습니다."
+  ],
+  "Không tìm thấy dữ liệu.": [
+    "Data not found.",
+    "ไม่พบข้อมูล",
+    "未找到数据。",
+    "データが見つかりません。",
+    "데이터를 찾을 수 없습니다."
+  ],
+  "Đã có lỗi xảy ra. Vui lòng thử lại.": [
+    "Something went wrong. Please try again.",
+    "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง",
+    "出错了，请重试。",
+    "エラーが発生しました。もう一度お試しください。",
+    "오류가 발생했습니다. 다시 시도해 주세요."
+  ],
+  "Tên đăng nhập": ["Username", "ชื่อผู้ใช้", "用户名", "ユーザー名", "사용자 이름"],
+  "Vui lòng nhập tên đăng nhập": [
+    "Please enter your username",
+    "กรุณากรอกชื่อผู้ใช้",
+    "请输入用户名",
+    "ユーザー名を入力してください",
+    "사용자 이름을 입력해 주세요"
+  ],
+  "Bạn chưa đăng nhập": [
+    "You are not logged in",
+    "คุณยังไม่ได้เข้าสู่ระบบ",
+    "您尚未登录",
+    "ログインしていません",
+    "로그인하지 않았습니다"
+  ],
 };

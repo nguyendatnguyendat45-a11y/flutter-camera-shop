@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'Appsettings.dart';
 import 'Homescreen.dart';
 
+// @@MAN_CHI_TIET  màn hình chi tiết sản phẩm
 class MyProductDetailScreen extends StatefulWidget {
   final Product product;
   const MyProductDetailScreen({super.key, required this.product});
@@ -116,7 +117,7 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 22, color: Colors.blue),
+            Icon(icon, size: 22, color: kPrimary),
             const SizedBox(height: 4),
             Text(
               text,
@@ -203,9 +204,8 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
                                   width: i == _index ? 18 : 8,
                                   height: 8,
                                   decoration: BoxDecoration(
-                                    color: i == _index
-                                        ? Colors.blue
-                                        : Colors.black26,
+                                    color:
+                                        i == _index ? kPrimary : Colors.black26,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -252,14 +252,14 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.12),
+                              color: kPrimary.withOpacity(0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               tr(context, p.category),
                               style: const TextStyle(
                                   fontSize: 12,
-                                  color: Colors.blue,
+                                  color: kPrimary,
                                   fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -303,7 +303,7 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.deepOrange.withOpacity(0.08),
+                          color: kAccent.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
@@ -319,7 +319,7 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
                                   style: const TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.deepOrange,
+                                    color: kAccent,
                                   ),
                                 ),
                                 Text(
@@ -441,13 +441,15 @@ class _MyProductDetailScreenState extends State<MyProductDetailScreen> {
                     Expanded(
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.deepOrange,
+                          backgroundColor:
+                              kAccent, // @@MAU_NUT_MUA_NGAY  màu nút Mua ngay
                           foregroundColor: Colors.white,
                           minimumSize: const Size.fromHeight(46),
                         ),
                         onPressed: _muaNgay,
                         child: Text(
-                          tr(context, "Mua ngay"),
+                          tr(context,
+                              "Mua ngay"), // @@CHU_MUA_NGAY  chữ trên nút Mua ngay
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

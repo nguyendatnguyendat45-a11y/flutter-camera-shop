@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'Appsettings.dart';
 import 'Homescreen.dart';
+import 'providers/auth_notifier.dart';
 
+// ======================================================================
+// ĐĂNG NHẬP (GD 1) - đăng nhập thật bằng DummyJSON (username, không phải email)
+// Tài khoản thử: emilys / emilyspass
+// ======================================================================
+// @@MAN_DANG_NHAP  màn hình đăng nhập
 class MyLoginScreen extends StatefulWidget {
   const MyLoginScreen({super.key});
 
@@ -11,20 +18,24 @@ class MyLoginScreen extends StatefulWidget {
 
 class _MyLoginScreenState extends State<MyLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController();
+  final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _hidePass = true; // ẩn/hiện mật khẩu
   bool _remember = false;
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
+    _userCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
   }
 
-  void _dangNhap() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _dangNhap() async {
+    if (!_formKey.currentState!.validate()) return;
+    final ok = await context
+        .read<AuthNotifier>()
+        .login(_userCtrl.text.trim(), _passCtrl.text);
+    if (ok && mounted) {
       // Đăng nhập thành công -> sang màn hình chính (thay thế, không quay lại được)
       Navigator.pushReplacement(
         context,
@@ -37,133 +48,184 @@ class _MyLoginScreenState extends State<MyLoginScreen> {
   Widget build(BuildContext context) => AppShell(builder: _buildPage);
 
   Widget _buildPage(BuildContext context) {
+    final auth = context.watch<AuthNotifier>();
+
     return Scaffold(
-      appBar: AppBar(title: Text(tr(context, "Đăng nhập"))),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
+      body: Stack(
+        children: [
+          const Positioned.fill(
+              child:
+                  BrandBackdrop()), // @@NEN_DANG_NHAP  nền gradient (đổi màu ở kBrandGradient trong ui_kit.dart)
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
-                child: Form(
-                  key: _formKey,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Colors.blue,
-                        child: Icon(Icons.lock, color: Colors.white, size: 36),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        tr(context, "Chào mừng trở lại"),
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          labelText: tr(context, "Email"),
-                          border: const OutlineInputBorder(),
-                          prefixIcon: const Icon(Icons.email),
-                        ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return trNow("Vui lòng nhập email");
-                          }
-                          if (!v.contains('@') || !v.contains('.')) {
-                            return trNow("Email không hợp lệ");
-                          }
-                          return null;
-                        },
-                      ),
+                      const LogoBadge(
+                          size:
+                              84), // @@LOGO_DANG_NHAP  logo tròn cam (size = kích thước)
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _passCtrl,
-                        obscureText: _hidePass,
-                        decoration: InputDecoration(
-                          labelText: tr(context, "Mật khẩu"),
-                          border: const OutlineInputBorder(),
-                          prefixIcon: const Icon(Icons.lock),
-                          suffixIcon: IconButton(
-                            icon: Icon(_hidePass
-                                ? Icons.visibility_off
-                                : Icons.visibility),
-                            onPressed: () =>
-                                setState(() => _hidePass = !_hidePass),
-                          ),
+                      const Text(
+                        "Camera Shop", // @@TEN_APP  tên cửa hàng hiện ở màn đăng nhập (cỡ chữ: fontSize bên dưới)
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
                         ),
-                        validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return trNow("Vui lòng nhập mật khẩu");
-                          }
-                          if (v.length < 6) {
-                            return trNow("Mật khẩu tối thiểu 6 ký tự");
-                          }
-                          return null;
-                        },
                       ),
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: _remember,
-                            onChanged: (v) =>
-                                setState(() => _remember = v ?? false),
-                          ),
-                          Expanded(
-                            child: Text(tr(context, "Ghi nhớ đăng nhập")),
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        tr(context,
+                            "Máy ảnh chính hãng, giao nhanh toàn quốc"), // @@KHAU_HIEU  câu giới thiệu dưới tên app (nhớ sửa cả @@TU_DIEN_DICH)
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70),
                       ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const MyForgotPasswordScreen(),
+                      const SizedBox(height: 24),
+                      Card(
+                        elevation:
+                            10, // @@THE_DANG_NHAP  thẻ trắng chứa form (đổ bóng; bo góc 24 ở dòng dưới)
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  tr(context,
+                                      "Chào mừng trở lại"), // @@CHU_CHAO_MUNG  tiêu đề trong thẻ đăng nhập
+                                  style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 20),
+                                TextFormField(
+                                  controller: _userCtrl,
+                                  decoration: InputDecoration(
+                                    labelText: tr(context, "Tên đăng nhập"),
+                                    hintText: "emilys",
+                                    border: const OutlineInputBorder(),
+                                    prefixIcon: const Icon(Icons.person),
+                                  ),
+                                  validator: (v) {
+                                    if (v == null || v.trim().isEmpty) {
+                                      return trNow(
+                                          "Vui lòng nhập tên đăng nhập");
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _passCtrl,
+                                  obscureText: _hidePass,
+                                  decoration: InputDecoration(
+                                    labelText: tr(context, "Mật khẩu"),
+                                    border: const OutlineInputBorder(),
+                                    prefixIcon: const Icon(Icons.lock),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(_hidePass
+                                          ? Icons.visibility_off
+                                          : Icons.visibility),
+                                      onPressed: () => setState(
+                                          () => _hidePass = !_hidePass),
+                                    ),
+                                  ),
+                                  validator: (v) {
+                                    if (v == null || v.isEmpty) {
+                                      return trNow("Vui lòng nhập mật khẩu");
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                Row(
+                                  children: [
+                                    Checkbox(
+                                      value: _remember,
+                                      onChanged: (v) => setState(
+                                          () => _remember = v ?? false),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                          tr(context, "Ghi nhớ đăng nhập")),
+                                    ),
+                                  ],
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const MyForgotPasswordScreen(),
+                                      ),
+                                    ),
+                                    child: Text(tr(context, "Quên mật khẩu?")),
+                                  ),
+                                ),
+                                // Lỗi từ server (sai mật khẩu, mất mạng...) bằng tiếng Việt, màu đỏ
+                                if (auth.error != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: Text(
+                                      tr(context, auth.error!),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 46,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: kPrimary,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    // @@NUT_DANG_NHAP  nút Đăng nhập (màu: backgroundColor ngay phía trên)
+                                    // onPressed: null -> nút mờ, không bấm hai lần được
+                                    onPressed:
+                                        auth.isLoading ? null : _dangNhap,
+                                    child: auth.isLoading
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2.5),
+                                          )
+                                        : Text(tr(context, "Đăng nhập")),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(tr(context, "Chưa có tài khoản?")),
+                                    TextButton(
+                                      onPressed: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const MyRegisterScreen(),
+                                        ),
+                                      ),
+                                      child: Text(tr(context, "Đăng ký")),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          child: Text(tr(context, "Quên mật khẩu?")),
                         ),
-                      ),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _dangNhap,
-                          child: Text(tr(context, "Đăng nhập")),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(tr(context, "Chưa có tài khoản?")),
-                          TextButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const MyRegisterScreen(),
-                              ),
-                            ),
-                            child: Text(tr(context, "Đăng ký")),
-                          ),
-                        ],
                       ),
                     ],
                   ),
@@ -171,12 +233,16 @@ class _MyLoginScreenState extends State<MyLoginScreen> {
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
+// ======================================================================
+// ĐĂNG KÝ
+// ======================================================================
+// @@MAN_DANG_KY  màn hình đăng ký
 class MyRegisterScreen extends StatefulWidget {
   const MyRegisterScreen({super.key});
 
@@ -371,7 +437,7 @@ class _MyRegisterScreenState extends State<MyRegisterScreen> {
                         height: 46,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: kPrimary,
                             foregroundColor: Colors.white,
                           ),
                           onPressed: _dangKy,
@@ -394,6 +460,10 @@ class _MyRegisterScreenState extends State<MyRegisterScreen> {
   }
 }
 
+// ======================================================================
+// QUÊN MẬT KHẨU
+// ======================================================================
+// @@MAN_QUEN_MAT_KHAU  màn hình quên mật khẩu
 class MyForgotPasswordScreen extends StatefulWidget {
   const MyForgotPasswordScreen({super.key});
 
@@ -492,7 +562,7 @@ class _MyForgotPasswordScreenState extends State<MyForgotPasswordScreen> {
                         height: 46,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: kPrimary,
                             foregroundColor: Colors.white,
                           ),
                           onPressed: _guiYeuCau,
